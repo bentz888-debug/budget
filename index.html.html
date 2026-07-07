@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>ספר הקופה שלנו</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #EEF0EA; --surface: #fff; --ink: #1C2B22; --ink-soft: #5B6B61;
+      --line: #D9DCD2; --accent: #7A2E3D; --accent-soft: #F1E2E3;
+      --gold: #B8902B; --gold-soft: #F4EBD3;
+      --good: #3F7D5C; --good-soft: #E3EFE7;
+      --bad: #B5482E; --bad-soft: #F7E4DE;
+    }
+    body { font-family: 'Noto Sans Hebrew', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; direction: rtl; }
+    button, input, select { font-family: inherit; }
+
+    /* HEADER */
+    .header { background: #1C2B22; color: #F4EFE9; padding: 18px 16px 22px; position: sticky; top: 0; z-index: 10; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .app-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .icon-btn { background: transparent; border: none; cursor: pointer; padding: 6px; }
+    .month-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; }
+    .month-nav button { background: rgba(255,255,255,0.1); border: none; color: #F4EFE9; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 18px; line-height: 1; }
+    .month-label { font-family: 'IBM Plex Mono', monospace; font-size: 14px; min-width: 140px; text-align: center; color: #F4EFE9; }
+    .summary-cards { display: flex; gap: 10px; }
+    .summary-card { flex: 1; background: rgba(255,255,255,0.07); border-radius: 12px; padding: 12px 14px; }
+    .summary-label { font-size: 11px; opacity: 0.65; margin-bottom: 4px; }
+    .summary-amount { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; }
+    .summary-amount.neg { color: #E6A08C; } .summary-amount.pos { color: #A9D8BC; }
+    .save-err { font-size: 12px; color: #E6A08C; margin-top: 8px; }
+
+    /* MAIN */
+    .main { max-width: 720px; margin: 0 auto; padding: 20px 16px 100px; }
+    .section { margin-bottom: 24px; }
+    .section-title { margin-bottom: 10px; }
+    .section-title-row { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: 0.4px; }
+    .section-subtitle { font-size: 11px; color: var(--ink-soft); opacity: 0.75; margin-top: 2px; }
+
+    /* CARDS */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
+    .card-row { display: flex; justify-content: space-between; align-items: center; }
+    .cat-name { font-weight: 600; font-size: 14px; }
+    .cat-amount { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 14px; }
+    .cat-amount.soft { color: var(--ink-soft); } .cat-amount.over { color: var(--bad); }
+    .progress-bar { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+    .pf-gold { background: var(--gold); } .pf-bad { background: var(--bad); } .pf-good { background: var(--good); }
+    .badge { font-size: 10px; padding: 1px 6px; border-radius: 5px; font-weight: 600; background: var(--gold-soft); color: var(--gold); margin-right: 4px; }
+    .annual-info { font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
+    .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; font-size: 13px; color: var(--ink-soft); margin-bottom: 8px; }
+    .del-btn { background: transparent; border: none; cursor: pointer; color: var(--ink-soft); padding: 4px; font-size: 15px; }
+    .edit-btn { background: transparent; border: none; cursor: pointer; color: var(--ink-soft); padding: 4px; font-size: 14px; }
+
+    /* HISTORY */
+    .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+    .filter-select { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; }
+    .history-item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .history-meta { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+    .history-amount { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 14px; margin-left: 10px; }
+
+    /* FAB */
+    .fab { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; border: none; border-radius: 28px; padding: 13px 28px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(122,46,61,0.38); z-index: 20; }
+
+    /* MODAL */
+    .overlay { position: fixed; inset: 0; background: rgba(28,43,34,0.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+    .modal { background: var(--bg); width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; padding: 20px 18px 28px; max-height: 88vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .close-btn { background: transparent; border: none; cursor: pointer; color: var(--ink-soft); font-size: 22px; padding: 2px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px; }
+    .form-input { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14px; margin-bottom: 12px; }
+    .amount-input { font-family: 'IBM Plex Mono', monospace; font-size: 20px; }
+    .person-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+    .person-btn { flex: 1; padding: 10px 8px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .person-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .btn-primary { width: 100%; padding: 13px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .btn-secondary { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .btn-dashed { width: 100%; padding: 10px; border-radius: 9px; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 6px; margin-bottom: 4px; }
+    .error-msg { color: var(--bad); font-size: 13px; margin-bottom: 10px; }
+    .settings-group-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 20px 0 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+    .settings-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .settings-name { flex: 1; font-size: 14px; font-weight: 500; }
+    .small-input { width: 90px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); font-family: 'IBM Plex Mono', monospace; font-size: 13px; }
+    .note-text { font-size: 12px; color: var(--ink-soft); line-height: 1.6; margin-top: 16px; }
+    .add-row { display: flex; gap: 8px; margin-top: 8px; }
+    .add-row .form-input { margin-bottom: 0; }
+    .annual-summary-card { background: var(--good-soft); border: 1px solid var(--good); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function fmt(n) { return Math.round(Number(n)||0).toLocaleString('he-IL'); }
+function mKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+function yKey(d) { return String(d.getFullYear()); }
+function todayStr() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+// ── DEFAULT DATA ───────────────────────────────────────────────────────────
+const DEFAULT_CATS = {
+  fixed: [
+    {id:uid(),name:'שכ"ד',amount:7500},
+    {id:uid(),name:'ארנונה/מיסי ישוב',amount:582},
+    {id:uid(),name:'חשמל',amount:550},
+    {id:uid(),name:'מים',amount:200},
+    {id:uid(),name:'גנים',amount:5000},
+    {id:uid(),name:'ביטוח חובה+מקיף',amount:314},
+    {id:uid(),name:'קופת חולים',amount:270},
+    {id:uid(),name:'אינטרנט',amount:110},
+    {id:uid(),name:'שירותי אינטרנט',amount:170},
+    {id:uid(),name:'ביטוחים',amount:631},
+  ],
+  variable: [
+    {id:uid(),name:'סופר',budget:3000},
+    {id:uid(),name:'אוכל בחוץ/בילויים',budget:2500},
+    {id:uid(),name:'קניות ובגדים',budget:700},
+    {id:uid(),name:'תרופות',budget:157},
+    {id:uid(),name:'דלק',budget:345},
+    {id:uid(),name:'חניה',budget:110},
+    {id:uid(),name:'חיות מחמד',budget:490},
+    {id:uid(),name:'ציפורניים',budget:80},
+    {id:uid(),name:'השקעה לילדים',budget:1000},
+  ],
+  periodic: [
+    {id:uid(),name:'חופש גדול',annualBudget:2500},
+    {id:uid(),name:'חופשות אחרות',annualBudget:6000},
+    {id:uid(),name:'שיפוצים/ריהוט',annualBudget:6000},
+    {id:uid(),name:'רישיון רכב (טסט)',annualBudget:1320},
+    {id:uid(),name:'טיפול לרכב',annualBudget:996},
+    {id:uid(),name:'תיקוני רכב',annualBudget:800},
+    {id:uid(),name:'שיניים',annualBudget:1200},
+    {id:uid(),name:'החלקה',annualBudget:1200},
+    {id:uid(),name:'חגים ודת',annualBudget:648},
+    {id:uid(),name:'מתנות',annualBudget:3960},
+  ]
+};
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+const S = {
+  loaded: false,
+  expenses: [],
+  cats: JSON.parse(JSON.stringify(DEFAULT_CATS)),
+  overrides: {},
+  people: ['שיר','יובל'],
+  cursor: new Date(),
+  modal: null,
+  mdata: {},
+  fCat: 'הכל',
+  fPerson: 'הכל',
+  saveErr: false,
+};
+
+// ── STORAGE ────────────────────────────────────────────────────────────────
+async function load() {
+  try {
+    const [e,c,p,o] = await Promise.all([
+      window.storage.get('exp_v3',true).catch(()=>null),
+      window.storage.get('cats_v3',true).catch(()=>null),
+      window.storage.get('ppl',true).catch(()=>null),
+      window.storage.get('ovr',true).catch(()=>null),
+    ]);
+    if(e?.value) S.expenses  = JSON.parse(e.value);
+    if(p?.value) S.people    = JSON.parse(p.value);
+    if(o?.value) S.overrides = JSON.parse(o.value);
+    if(c?.value) {
+      const loaded = JSON.parse(c.value);
+      // Only use stored categories if at least one type has entries
+      const hasData = (loaded.fixed?.length||0) + (loaded.variable?.length||0) + (loaded.periodic?.length||0) > 0;
+      if(hasData) S.cats = loaded;
+      // else: keep DEFAULT_CATS
+    }
+  } catch(err){ console.error(err); }
+  S.loaded = true;
+  render();
+}
+async function save(key,val) {
+  try { const r=await window.storage.set(key,JSON.stringify(val),true); S.saveErr=!r; }
+  catch(e){ S.saveErr=true; }
+}
+const saveExp = ()=>save('exp_v3',S.expenses);
+const saveCats = ()=>save('cats_v3',S.cats);
+const savePpl = ()=>save('ppl',S.people);
+const saveOvr = ()=>save('ovr',S.overrides);
+
+// ── COMPUTED ───────────────────────────────────────────────────────────────
+const getMK = ()=>mKey(S.cursor);
+const getYK = ()=>yKey(S.cursor);
+const monthExp = ()=>S.expenses.filter(e=>e.date.slice(0,7)===getMK());
+const yearExp  = ()=>S.expenses.filter(e=>e.date.slice(0,4)===getYK());
+
+function fixedMonthly() {
+  const mk=getMK();
+  return S.cats.fixed.map(c=>{
+    const key=`${c.id}:${mk}`;
+    const hasOvr=Object.prototype.hasOwnProperty.call(S.overrides,key);
+    return {...c, amount: hasOvr?S.overrides[key]:c.amount, hasOvr};
+  });
+}
+function variableStats() {
+  const me=monthExp().filter(e=>e.ct==='variable');
+  return S.cats.variable.map(c=>({
+    ...c, spent: me.filter(e=>e.cn===c.name).reduce((s,e)=>s+Number(e.amount),0)
+  }));
+}
+function periodicStats() {
+  const ye=yearExp().filter(e=>e.ct==='periodic');
+  const me=monthExp().filter(e=>e.ct==='periodic');
+  return S.cats.periodic.map(c=>({
+    ...c,
+    spentYear: ye.filter(e=>e.cn===c.name).reduce((s,e)=>s+Number(e.amount),0),
+    spentMonth: me.filter(e=>e.cn===c.name).reduce((s,e)=>s+Number(e.amount),0),
+  }));
+}
+function totals() {
+  const fixed=fixedMonthly().reduce((s,c)=>s+c.amount,0);
+  const variable=monthExp().filter(e=>e.ct==='variable').reduce((s,e)=>s+Number(e.amount),0);
+  const periodic=monthExp().filter(e=>e.ct==='periodic').reduce((s,e)=>s+Number(e.amount),0);
+  const total=fixed+variable+periodic;
+  const budget=fixed+S.cats.variable.reduce((s,c)=>s+(c.budget||0),0);
+  return {total,budget,remaining:budget-total};
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  const app=document.getElementById('app');
+  if(!S.loaded){ app.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#5B6B61;">טוען...</div>`; return; }
+  app.innerHTML=html();
+  attach();
+}
+
+function html() {
+  return header()+`<div class="main">${varSection()}${fixedSection()}${periodicSection()}${history()}</div>`+fab()+modal();
+}
+
+function header() {
+  const {total,remaining}=totals();
+  const mk=getMK(); const [y,m]=mk.split('-');
+  return `<div class="header">
+    <div class="header-top">
+      <div class="app-title">💰 ספר הקופה שלנו</div>
+      <button class="icon-btn" id="btn-settings" style="color:#F4EFE9;font-size:18px;">⚙</button>
+    </div>
+    <div class="month-nav">
+      <button id="btn-prev">›</button>
+      <span class="month-label">${MONTHS[parseInt(m)-1]} ${y}</span>
+      <button id="btn-next">‹</button>
+    </div>
+    <div class="summary-cards">
+      <div class="summary-card"><div class="summary-label">הוצאות החודש</div><div class="summary-amount">₪${fmt(total)}</div></div>
+      <div class="summary-card"><div class="summary-label">נשאר מהתקציב</div><div class="summary-amount ${remaining<0?'neg':'pos'}">₪${fmt(remaining)}</div></div>
+    </div>
+    ${S.saveErr?'<div class="save-err">⚠ השמירה לענן נכשלה</div>':''}
+  </div>`;
+}
+
+function varSection() {
+  const cats=variableStats();
+  return `<div class="section">
+    <div class="section-title">
+      <div class="section-title-row">🏷 הוצאות משתנות</div>
+      <div class="section-subtitle">מדווחים בפועל במהלך החודש</div>
+    </div>
+    ${cats.length===0?`<div class="empty">אין קטגוריות משתנות. הוסיפו בהגדרות.</div>`:''}
+    ${cats.map(c=>{
+      const pct=c.budget>0?Math.min(100,(c.spent/c.budget)*100):0;
+      const over=c.budget>0&&c.spent>c.budget;
+      return `<div class="card">
+        <div class="card-row">
+          <span class="cat-name">${c.name}</span>
+          <span class="cat-amount ${over?'over':'soft'}">₪${fmt(c.spent)}${c.budget>0?` / ₪${fmt(c.budget)}`:''}</span>
+        </div>
+        ${c.budget>0?`<div class="progress-bar"><div class="progress-fill ${over?'pf-bad':'pf-gold'}" style="width:${pct}%"></div></div>`:''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function fixedSection() {
+  const cats=fixedMonthly();
+  const total=cats.reduce((s,c)=>s+c.amount,0);
+  return `<div class="section">
+    <div class="section-title">
+      <div class="section-title-row">🔒 הוצאות קבועות — ₪${fmt(total)} לחודש</div>
+      <div class="section-subtitle">מתעדכנות אוטומטית. ✏️ לעדכון חד-פעמי לחודש זה בלבד</div>
+    </div>
+    ${cats.map(c=>`<div class="card">
+      <div class="card-row">
+        <div style="display:flex;align-items:center;">
+          <span class="cat-name">${c.name}</span>
+          ${c.hasOvr?`<span class="badge">עודכן</span>`:''}
+        </div>
+        <div style="display:flex;align-items:center;">
+          <span class="cat-amount">₪${fmt(c.amount)}</span>
+          <button class="edit-btn" data-action="edit-fixed" data-id="${c.id}">✏️</button>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function periodicSection() {
+  const cats=periodicStats();
+  const totalBudget=cats.reduce((s,c)=>s+c.annualBudget,0);
+  const totalSpent=cats.reduce((s,c)=>s+c.spentYear,0);
+  const yk=getYK();
+  return `<div class="section">
+    <div class="section-title">
+      <div class="section-title-row">🔁 הוצאות תקופתיות — מעקב שנתי ${yk}</div>
+      <div class="section-subtitle">מדווחים כשמשלמים בפועל. מעקב מול תקציב שנתי כולל.</div>
+    </div>
+    <div class="annual-summary-card">
+      <div class="card-row">
+        <span style="font-weight:600;font-size:13px;color:var(--good);">סה"כ שנתי ${yk}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--good);">₪${fmt(totalSpent)} / ₪${fmt(totalBudget)}</span>
+      </div>
+    </div>
+    ${cats.length===0?`<div class="empty">אין קטגוריות תקופתיות.</div>`:''}
+    ${cats.map(c=>{
+      const pct=c.annualBudget>0?Math.min(100,(c.spentYear/c.annualBudget)*100):0;
+      const over=c.annualBudget>0&&c.spentYear>c.annualBudget;
+      const rem=Math.max(0,c.annualBudget-c.spentYear);
+      return `<div class="card">
+        <div class="card-row">
+          <span class="cat-name">${c.name}</span>
+          <span class="cat-amount ${over?'over':'soft'}">₪${fmt(c.spentYear)} / ₪${fmt(c.annualBudget)}</span>
+        </div>
+        <div class="annual-info">נותר השנה: ₪${fmt(rem)}${c.spentMonth>0?` · החודש: ₪${fmt(c.spentMonth)}`:''}</div>
+        ${c.annualBudget>0?`<div class="progress-bar"><div class="progress-fill ${over?'pf-bad':'pf-good'}" style="width:${pct}%"></div></div>`:''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function history() {
+  const me=monthExp();
+  const allCatNames=['הכל',...S.cats.variable.map(c=>c.name),...S.cats.periodic.map(c=>c.name)];
+  let filtered=me;
+  if(S.fCat!=='הכל') filtered=filtered.filter(e=>e.cn===S.fCat);
+  if(S.fPerson!=='הכל') filtered=filtered.filter(e=>e.person===S.fPerson);
+  filtered=[...filtered].sort((a,b)=>a.date<b.date?1:-1);
+  return `<div class="section">
+    <div class="section-title"><div class="section-title-row">📋 היסטוריית הוצאות שדווחו</div></div>
+    <div class="filters">
+      <select class="filter-select" id="fCat">${allCatNames.map(n=>`<option ${S.fCat===n?'selected':''}>${n}</option>`).join('')}</select>
+      <select class="filter-select" id="fPerson">${['הכל',...S.people].map(p=>`<option ${S.fPerson===p?'selected':''}>${p}</option>`).join('')}</select>
+    </div>
+    ${filtered.length===0?`<div class="empty">אין הוצאות שדווחו בחודש זה.</div>`:''}
+    ${filtered.map(e=>`<div class="history-item">
+      <div>
+        <div style="font-weight:600;font-size:14px;">${e.cn}${e.note?` · ${e.note}`:''}</div>
+        <div class="history-meta">${e.date.split('-').reverse().join('.')} · ${e.person}${e.ct==='periodic'?' · תקופתי':''}</div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <span class="history-amount">₪${fmt(e.amount)}</span>
+        <button class="del-btn" data-action="del-exp" data-id="${e.id}">🗑</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function fab() { return `<button class="fab" id="fab">＋ הוסף הוצאה</button>`; }
+
+function modal() {
+  if(!S.modal) return '';
+  if(S.modal==='add') return addModal();
+  if(S.modal==='override') return overrideModal();
+  if(S.modal==='settings') return settingsModal();
+  return '';
+}
+
+function addModal() {
+  const vCats=S.cats.variable, pCats=S.cats.periodic;
+  const selPerson=S.mdata.person||S.people[0];
+  return `<div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">הוצאה חדשה</span><button class="close-btn" id="modal-close">✕</button></div>
+      <label class="form-label">סכום (₪)</label>
+      <input class="form-input amount-input" type="number" inputmode="decimal" placeholder="0" id="add-amount" value="${S.mdata.amount||''}">
+      <label class="form-label">קטגוריה</label>
+      ${vCats.length+pCats.length===0
+        ?`<div style="color:var(--ink-soft);font-size:13px;margin-bottom:12px;">אין קטגוריות — הוסיפו בהגדרות ⚙️</div>`
+        :`<select class="form-input" id="add-cat">
+            ${vCats.length>0?`<optgroup label="🏷 משתנות">${vCats.map(c=>`<option value="${c.name}|variable">${c.name}</option>`).join('')}</optgroup>`:''}
+            ${pCats.length>0?`<optgroup label="🔁 תקופתיות">${pCats.map(c=>`<option value="${c.name}|periodic">${c.name}</option>`).join('')}</optgroup>`:''}
+          </select>`}
+      <label class="form-label">מי הוציא</label>
+      <div class="person-btns">${S.people.map(p=>`<button class="person-btn ${selPerson===p?'active':''}" data-action="sel-person" data-p="${p}">${p}</button>`).join('')}</div>
+      <label class="form-label">תאריך</label>
+      <input class="form-input" type="date" id="add-date" value="${S.mdata.date||todayStr()}">
+      <label class="form-label">הערה (לא חובה)</label>
+      <input class="form-input" type="text" placeholder="לדוגמה: קניות לשבת" id="add-note" value="${S.mdata.note||''}">
+      ${S.mdata.err?`<div class="error-msg">${S.mdata.err}</div>`:''}
+      <button class="btn-primary" id="btn-save-exp">שמירת ההוצאה</button>
+    </div>
+  </div>`;
+}
+
+function overrideModal() {
+  const cat=S.mdata.cat;
+  const mk=getMK(); const [y,m]=mk.split('-');
+  const mLabel=`${MONTHS[parseInt(m)-1]} ${y}`;
+  const key=`${cat.id}:${mk}`;
+  const hasOvr=Object.prototype.hasOwnProperty.call(S.overrides,key);
+  const curVal=hasOvr?S.overrides[key]:cat.amount;
+  return `<div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">${cat.name}</span><button class="close-btn" id="modal-close">✕</button></div>
+      <div style="font-size:13px;color:var(--ink-soft);margin-bottom:12px;line-height:1.6;">
+        ברירת מחדל: ₪${fmt(cat.amount)}.<br>עדכון ישפיע <strong>רק על ${mLabel}</strong> בלבד.
+      </div>
+      <label class="form-label">סכום בפועל ל${mLabel}</label>
+      <input class="form-input amount-input" type="number" inputmode="decimal" id="ovr-amount" value="${Math.round(curVal)}">
+      ${hasOvr?`<button class="btn-secondary" id="btn-reset-ovr">איפוס לברירת מחדל (₪${fmt(cat.amount)})</button>`:''}
+      <button class="btn-primary" id="btn-save-ovr">שמירה</button>
+    </div>
+  </div>`;
+}
+
+function settingsModal() {
+  const {fixed,variable,periodic}=S.cats;
+  return `<div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-header"><span class="modal-title">הגדרות</span><button class="close-btn" id="modal-close">✕</button></div>
+
+      <label class="form-label">שמות בני הזוג</label>
+      <div style="display:flex;gap:8px;margin-bottom:4px;">
+        ${S.people.map((p,i)=>`<input class="form-input" style="margin-bottom:0" data-action="edit-ppl" data-i="${i}" value="${p}">`).join('')}
+      </div>
+
+      <div class="settings-group-title">🔒 קבועות — סכום חודשי קבוע</div>
+      ${fixed.map(c=>`<div class="settings-row">
+        <span class="settings-name">${c.name}</span>
+        <input class="small-input" type="number" data-action="edit-fixed-amt" data-id="${c.id}" value="${c.amount||''}">
+        <button class="del-btn" data-action="del-cat" data-t="fixed" data-id="${c.id}">🗑</button>
+      </div>`).join('')}
+      <div class="add-row">
+        <input class="form-input" id="nfn" placeholder="שם הוצאה קבועה" style="flex:2;">
+        <input class="form-input" id="nfa" type="number" placeholder="₪" style="flex:1;font-family:'IBM Plex Mono',monospace;">
+      </div>
+      <button class="btn-dashed" id="btn-add-fixed">+ הוספת קבועה</button>
+
+      <div class="settings-group-title">🔁 תקופתיות — תקציב שנתי</div>
+      ${periodic.map(c=>`<div class="settings-row">
+        <span class="settings-name">${c.name}</span>
+        <input class="small-input" type="number" data-action="edit-periodic-ab" data-id="${c.id}" value="${c.annualBudget||''}">
+        <button class="del-btn" data-action="del-cat" data-t="periodic" data-id="${c.id}">🗑</button>
+      </div>`).join('')}
+      <div class="add-row">
+        <input class="form-input" id="npn" placeholder="שם ההוצאה" style="flex:2;">
+        <input class="form-input" id="npa" type="number" placeholder="₪ שנתי" style="flex:1;font-family:'IBM Plex Mono',monospace;">
+      </div>
+      <button class="btn-dashed" id="btn-add-periodic">+ הוספת תקופתית</button>
+
+      <div class="settings-group-title">🏷 משתנות — תקציב חודשי</div>
+      ${variable.map(c=>`<div class="settings-row">
+        <span class="settings-name">${c.name}</span>
+        <input class="small-input" type="number" data-action="edit-var-budget" data-id="${c.id}" value="${c.budget||''}">
+        <button class="del-btn" data-action="del-cat" data-t="variable" data-id="${c.id}">🗑</button>
+      </div>`).join('')}
+      <div class="add-row">
+        <input class="form-input" id="nvn" placeholder="שם קטגוריה" style="flex:2;">
+        <input class="form-input" id="nva" type="number" placeholder="₪ לחודש" style="flex:1;font-family:'IBM Plex Mono',monospace;">
+      </div>
+      <button class="btn-dashed" id="btn-add-variable">+ הוספת משתנה</button>
+
+      <div class="note-text">כל השינויים נשמרים אוטומטית בענן ומשותפים לשניכם.</div>
+    </div>
+  </div>`;
+}
+
+// ── EVENTS ─────────────────────────────────────────────────────────────────
+function attach() {
+  // Header nav
+  q('btn-prev')?.addEventListener('click',()=>{S.cursor=new Date(S.cursor.getFullYear(),S.cursor.getMonth()-1,1);render();});
+  q('btn-next')?.addEventListener('click',()=>{S.cursor=new Date(S.cursor.getFullYear(),S.cursor.getMonth()+1,1);render();});
+  q('btn-settings')?.addEventListener('click',()=>{S.modal='settings';S.mdata={};render();});
+
+  // FAB
+  q('fab')?.addEventListener('click',()=>{S.modal='add';S.mdata={person:S.people[0]};render();q('add-amount')?.focus();});
+
+  // Close modal
+  q('modal-close')?.addEventListener('click',closeModal);
+  q('overlay')?.addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+
+  // Fixed edit buttons
+  document.querySelectorAll('[data-action="edit-fixed"]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const cat=S.cats.fixed.find(c=>c.id===btn.dataset.id);
+      if(cat){S.modal='override';S.mdata={cat};render();}
+    });
+  });
+
+  // Delete expense
+  document.querySelectorAll('[data-action="del-exp"]').forEach(btn=>{
+    btn.addEventListener('click',()=>{S.expenses=S.expenses.filter(e=>e.id!==btn.dataset.id);saveExp();render();});
+  });
+
+  // Filters
+  q('fCat')?.addEventListener('change',e=>{S.fCat=e.target.value;render();});
+  q('fPerson')?.addEventListener('change',e=>{S.fPerson=e.target.value;render();});
+
+  // Add modal
+  document.querySelectorAll('[data-action="sel-person"]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      S.mdata.person=btn.dataset.p;
+      document.querySelectorAll('.person-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+  q('btn-save-exp')?.addEventListener('click',doSaveExp);
+
+  // Override modal
+  q('btn-save-ovr')?.addEventListener('click',()=>{
+    const val=parseFloat(q('ovr-amount')?.value);
+    const key=`${S.mdata.cat.id}:${getMK()}`;
+    if(!isNaN(val)){S.overrides[key]=val;saveOvr();}
+    closeModal();
+  });
+  q('btn-reset-ovr')?.addEventListener('click',()=>{
+    delete S.overrides[`${S.mdata.cat.id}:${getMK()}`];
+    saveOvr();closeModal();
+  });
+
+  // Settings
+  attachSettings();
+}
+
+function q(id){return document.getElementById(id);}
+function closeModal(){S.modal=null;S.mdata={};render();}
+
+function doSaveExp() {
+  const amount=parseFloat(q('add-amount')?.value);
+  if(!amount||amount<=0){S.mdata.err='הזינו סכום תקין גדול מאפס';render();return;}
+  const catVal=q('add-cat')?.value;
+  if(!catVal){S.mdata.err='בחרו קטגוריה';render();return;}
+  const [cn,ct]=catVal.split('|');
+  const person=document.querySelector('.person-btn.active')?.dataset.p||S.people[0];
+  const date=q('add-date')?.value||todayStr();
+  const note=q('add-note')?.value?.trim()||'';
+  S.expenses.push({id:uid(),amount,cn,ct,person,date,note});
+  saveExp();S.modal=null;S.mdata={};render();
+}
+
+function attachSettings() {
+  if(S.modal!=='settings') return;
+
+  document.querySelectorAll('[data-action="edit-ppl"]').forEach(inp=>{
+    inp.addEventListener('change',()=>{S.people[parseInt(inp.dataset.i)]=inp.value;savePpl();});
+  });
+  document.querySelectorAll('[data-action="edit-fixed-amt"]').forEach(inp=>{
+    inp.addEventListener('change',()=>{
+      const c=S.cats.fixed.find(c=>c.id===inp.dataset.id);
+      if(c){c.amount=parseFloat(inp.value)||0;saveCats();}
+    });
+  });
+  document.querySelectorAll('[data-action="edit-periodic-ab"]').forEach(inp=>{
+    inp.addEventListener('change',()=>{
+      const c=S.cats.periodic.find(c=>c.id===inp.dataset.id);
+      if(c){c.annualBudget=parseFloat(inp.value)||0;saveCats();}
+    });
+  });
+  document.querySelectorAll('[data-action="edit-var-budget"]').forEach(inp=>{
+    inp.addEventListener('change',()=>{
+      const c=S.cats.variable.find(c=>c.id===inp.dataset.id);
+      if(c){c.budget=parseFloat(inp.value)||0;saveCats();}
+    });
+  });
+  document.querySelectorAll('[data-action="del-cat"]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      S.cats[btn.dataset.t]=S.cats[btn.dataset.t].filter(c=>c.id!==btn.dataset.id);
+      saveCats();render();
+    });
+  });
+  q('btn-add-fixed')?.addEventListener('click',()=>{
+    const name=q('nfn')?.value?.trim();
+    if(!name) return;
+    S.cats.fixed.push({id:uid(),name,amount:parseFloat(q('nfa')?.value)||0});
+    saveCats();render();
+  });
+  q('btn-add-periodic')?.addEventListener('click',()=>{
+    const name=q('npn')?.value?.trim();
+    if(!name) return;
+    S.cats.periodic.push({id:uid(),name,annualBudget:parseFloat(q('npa')?.value)||0});
+    saveCats();render();
+  });
+  q('btn-add-variable')?.addEventListener('click',()=>{
+    const name=q('nvn')?.value?.trim();
+    if(!name) return;
+    S.cats.variable.push({id:uid(),name,budget:parseFloat(q('nva')?.value)||0});
+    saveCats();render();
+  });
+}
+
+// ── START ──────────────────────────────────────────────────────────────────
+load();
+</script>
+</body>
+</html>
